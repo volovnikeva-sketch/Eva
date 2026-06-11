@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Activity – Drag & Drop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f5f6fa;
+    min-height: 100vh;
+    padding: 24px 16px;
+    color: #1a1a2e;
+  }
+  h1 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1a1a2e;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 20px;
+  }
+  .pool-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #888;
+    margin-bottom: 8px;
+  }
+  #pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: #fff;
+    border: 1.5px dashed #c8cad4;
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 60px;
+    margin-bottom: 20px;
+  }
+  .chip {
+    background: #fff;
+    border: 1.5px solid #d0d3e0;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: grab;
+    user-select: none;
+    color: #1a1a2e;
+    transition: box-shadow .15s, opacity .15s, border-color .15s;
+  }
+  .chip:hover { border-color: #7c83f7; box-shadow: 0 2px 8px rgba(124,131,247,.18); }
+  .chip:active { cursor: grabbing; opacity: .7; }
+  .chip.placed { background: #eaf7f1; border-color: #3dbf7e; color: #1a6644; }
+  .chip.wrong  { background: #fdecea; border-color: #e05252; color: #a32020; animation: shake .3s; }
+
+  .cols-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .drop-col {
+    background: #fff;
+    border: 2px dashed #d0d3e0;
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 220px;
+    transition: background .15s, border-color .15s;
+  }
+  .drop-col.drag-over {
+    background: #ededff;
+    border-color: #7c83f7;
+  }
+  .col-header {
+    text-align: center;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #eee;
+  }
+  .col-icon { font-size: 26px; display: block; margin-bottom: 4px; }
+  .col-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+    line-height: 1.4;
+  }
+  .col-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .btn-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  button {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: 1.5px solid #d0d3e0;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #1a1a2e;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #f0f1ff; border-color: #7c83f7; }
+  button.primary { background: #7c83f7; color: #fff; border-color: #7c83f7; }
+  button.primary:hover { background: #5a62e8; }
+
+  .score {
+    font-size: 14px;
+    font-weight: 600;
+    color: #3dbf7e;
+    min-height: 22px;
+  }
+  .score.bad { color: #e05252; }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    75%{transform:translateX(5px)}
+  }
+
+  @media (max-width: 540px) {
+    .cols-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Complete the table with the sports in the box</h1>
+<p class="subtitle">Some sports can go in more than one column. Drag each sport to the correct column.</p>
+
+<div class="pool-label">Sports word box</div>
+<div id="pool"></div>
+
+<div class="cols-grid" id="columns">
+  <div class="drop-col" data-col="stick" ondragover="ev(event)" ondrop="drop(event)" ondragleave="leave(event)">
+    <div class="col-header">
+      <span class="col-icon">🏑</span>
+      <span class="col-title">Use a stick,<br>a racket or a bat</span>
+    </div>
+    <div class="col-chips" id="chips-stick"></div>
+  </div>
+  <div class="drop-col" data-col="ball" ondragover="ev(event)" ondrop="drop(event)" ondragleave="leave(event)">
+    <div class="col-header">
+      <span class="col-icon">⚽</span>
+      <span class="col-title">Use a ball</span>
+    </div>
+    <div class="col-chips" id="chips-ball"></div>
+  </div>
+  <div class="drop-col" data-col="board" ondragover="ev(event)" ondrop="drop(event)" ondragleave="leave(event)">
+    <div class="col-header">
+      <span class="col-icon">🏄</span>
+      <span class="col-title">Use a board</span>
+    </div>
+    <div class="col-chips" id="chips-board"></div>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="primary" onclick="checkAnswers()">Check answers</button>
+  <button onclick="resetAll()">Reset</button>
+</div>
+<div class="score" id="score"></div>
+
+<script>
+const SPORTS = [
+  {name:"badminton",   cols:["stick"]},
+  {name:"baseball",    cols:["stick","ball"]},
+  {name:"basketball",  cols:["ball"]},
+  {name:"cycle-ball",  cols:["ball"]},
+  {name:"cycling",     cols:[]},
+  {name:"football",    cols:["ball"]},
+  {name:"gilli-danda", cols:["stick"]},
+  {name:"hockey",      cols:["stick","ball"]},
+  {name:"octopush",    cols:["stick","ball"]},
+  {name:"rugby",       cols:["ball"]},
+  {name:"running",     cols:[]},
+  {name:"sailing",     cols:[]},
+  {name:"skating",     cols:[]},
+  {name:"snowboarding",cols:["board"]},
+  {name:"surfing",     cols:["board"]},
+  {name:"swimming",    cols:[]},
+  {name:"table tennis",cols:["stick","ball"]},
+  {name:"tennis",      cols:["stick","ball"]},
+  {name:"volleyball",  cols:["ball"]}
+];
+
+let dragging = null;
+
+function buildPool() {
+  const pool = document.getElementById("pool");
+  pool.innerHTML = "";
+  SPORTS.forEach(s => {
+    const c = makeChip(s.name);
+    pool.appendChild(c);
+  });
+  addPoolDrop();
+}
+
+function makeChip(name) {
+  const c = document.createElement("div");
+  c.className = "chip";
+  c.textContent = name;
+  c.draggable = true;
+  c.dataset.sport = name;
+  c.addEventListener("dragstart", e => {
+    dragging = c;
+    e.dataTransfer.effectAllowed = "move";
+  });
+  c.addEventListener("dragend", () => { dragging = null; });
+  return c;
+}
+
+function addPoolDrop() {
+  const pool = document.getElementById("pool");
+  pool.ondragover = ev;
+  pool.ondrop = e => {
+    e.preventDefault();
+    if (!dragging) return;
+    dragging.classList.remove("wrong", "placed");
+    delete dragging.dataset.col;
+    pool.appendChild(dragging);
+  };
+  pool.ondragleave = leave;
+}
+
+function ev(e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); }
+function leave(e) { e.currentTarget.classList.remove("drag-over"); }
+
+function drop(e) {
+  e.preventDefault();
+  const col = e.currentTarget;
+  col.classList.remove("drag-over");
+  if (!dragging) return;
+  dragging.classList.remove("wrong", "placed");
+  const chipsDiv = col.querySelector(".col-chips");
+  chipsDiv.appendChild(dragging);
+  dragging.dataset.col = col.dataset.col;
+}
+
+function checkAnswers() {
+  let correct = 0, total = 0;
+  document.querySelectorAll(".drop-col .chip").forEach(chip => {
+    const sport = SPORTS.find(s => s.name === chip.dataset.sport);
+    const placedCol = chip.closest(".drop-col").dataset.col;
+    total++;
+    if (sport.cols.includes(placedCol)) {
+      chip.classList.add("placed");
+      chip.classList.remove("wrong");
+      correct++;
+    } else {
+      chip.classList.add("wrong");
+      chip.classList.remove("placed");
+    }
+  });
+  const scoreEl = document.getElementById("score");
+  if (total === 0) { scoreEl.textContent = "Drag some sports first!"; scoreEl.className = "score bad"; return; }
+  scoreEl.textContent = `Score: ${correct} / ${total} correct`;
+  scoreEl.className = correct === total ? "score" : "score bad";
+}
+
+function resetAll() {
+  const pool = document.getElementById("pool");
+  document.querySelectorAll(".drop-col .chip").forEach(c => {
+    c.classList.remove("placed", "wrong");
+    delete c.dataset.col;
+    pool.appendChild(c);
+  });
+  document.getElementById("score").textContent = "";
+}
+
+buildPool();
+</script>
+</body>
+</html>
